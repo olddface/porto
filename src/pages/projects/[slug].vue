@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ImageLightbox from '@/components/ImageLightbox.vue'
 import { fetchProjectBySlug } from '@/api/portfolio'
 import { renderMarkdown } from '@/lib/markdown'
 
@@ -13,6 +14,16 @@ const { status, data: project } = await useLazyAsyncData(
 const renderedBody = computed(() =>
   project.value?.body ? renderMarkdown(project.value.body) : '',
 )
+
+const lightbox = ref<{ images: { url: string }[]; index: number } | null>(null)
+
+function openLightbox(images: { url: string }[], index: number) {
+  lightbox.value = { images, index }
+}
+
+function closeLightbox() {
+  lightbox.value = null
+}
 
 function isRepoLink(value: string): boolean {
   const trimmed = value.trim()
@@ -63,17 +74,27 @@ useHead({
         <p class="detail__desc">{{ project?.description }}</p>
 
         <div v-if="project?.image_url" class="detail__hero">
-          <img :src="project?.image_url" alt="" class="detail__hero-image" />
+          <button
+            type="button"
+            class="detail__hero-btn"
+            aria-label="View cover image"
+            @click="openLightbox([{ url: project!.image_url! }], 0)"
+          >
+            <img :src="project?.image_url" alt="" class="detail__hero-image" />
+          </button>
         </div>
 
         <div v-if="project?.images?.length" class="detail__gallery">
-          <img
+          <button
             v-for="(image, i) in project?.images"
             :key="i"
-            :src="image.url"
-            alt=""
-            class="detail__gallery-image"
-          />
+            type="button"
+            class="detail__gallery-btn"
+            :aria-label="`View image ${i + 1}`"
+            @click="openLightbox(project!.images!, i)"
+          >
+            <img :src="image.url" alt="" class="detail__gallery-image" />
+          </button>
         </div>
 
         <div class="detail__stack">
@@ -134,6 +155,14 @@ useHead({
       </template>
 
     </div>
+
+    <ImageLightbox
+      v-if="lightbox"
+      :images="lightbox.images"
+      :index="lightbox.index"
+      @close="closeLightbox"
+      @update:index="lightbox.index = $event"
+    />
   </section>
 </template>
 
@@ -180,6 +209,21 @@ useHead({
   margin-bottom: 1rem;
 }
 
+.detail__hero-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--radius);
+}
+
+.detail__hero-btn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
 .detail__hero-image {
   display: block;
   width: 100%;
@@ -187,6 +231,11 @@ useHead({
   object-fit: cover;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  transition: border-color 0.15s;
+}
+
+.detail__hero-btn:hover .detail__hero-image {
+  border-color: var(--green-dim);
 }
 
 .detail__gallery {
@@ -196,12 +245,31 @@ useHead({
   margin-bottom: 1rem;
 }
 
+.detail__gallery-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+  border-radius: var(--radius);
+}
+
+.detail__gallery-btn:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
 .detail__gallery-image {
+  display: block;
   width: 6rem;
   height: 6rem;
   object-fit: cover;
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  transition: border-color 0.15s;
+}
+
+.detail__gallery-btn:hover .detail__gallery-image {
+  border-color: var(--green-dim);
 }
 
 .detail__stack {
