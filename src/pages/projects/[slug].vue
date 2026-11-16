@@ -211,7 +211,8 @@ useHead({
 
 .detail__hero-btn {
   display: block;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   padding: 0;
   border: none;
   background: none;
@@ -226,9 +227,9 @@ useHead({
 
 .detail__hero-image {
   display: block;
-  width: 100%;
-  max-height: 16rem;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   transition: border-color 0.15s;
@@ -241,11 +242,15 @@ useHead({
 .detail__gallery {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
 .detail__gallery-btn {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
   padding: 0;
   border: none;
   background: none;
@@ -260,9 +265,9 @@ useHead({
 
 .detail__gallery-image {
   display: block;
-  width: 6rem;
-  height: 6rem;
-  object-fit: cover;
+  width: auto;
+  height: 4.5rem;
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   transition: border-color 0.15s;
