@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { fetchPortfolioContent } from '@/api/portfolio'
+import AsciiKoiBackground from '@/components/AsciiKoiBackground.vue'
 
 const { data: content, error, pending: loading } = await useAsyncData('portfolio', () =>
   fetchPortfolioContent(),
@@ -7,6 +8,10 @@ const { data: content, error, pending: loading } = await useAsyncData('portfolio
 </script>
 
 <template>
+  <ClientOnly>
+    <AsciiKoiBackground />
+  </ClientOnly>
+
   <a href="#main" class="skip-link">Skip to contents</a>
 
   <div v-if="loading" class="state-screen">
@@ -42,7 +47,14 @@ const { data: content, error, pending: loading } = await useAsyncData('portfolio
 </template>
 
 <style scoped>
+#main {
+  position: relative;
+  z-index: 1;
+}
+
 .state-screen {
+  position: relative;
+  z-index: 1;
   min-height: 100vh;
   display: flex;
   align-items: center;

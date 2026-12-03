@@ -11,6 +11,7 @@ export default defineNuxtConfig({
     preset: 'cloudflare_module',
   },
   runtimeConfig: {
+    mcpToken: '',
     mcpEmail: '',
     mcpPassword: '',
     supabaseServiceRoleKey: '',

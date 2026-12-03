@@ -1,22 +1,27 @@
 # Portfolio MCP
 
-Local writer for this portfolio. Another project's AI uses it to see projects that already exist and to insert or update one.
+Writer for this portfolio. Another project's AI uses it to see projects that already exist and to insert or update one.
 
-The dev server must be running (`npm run dev`). The endpoint only answers on localhost.
+Works in both local dev (`http://localhost:3000/mcp`) and production (`https://olddface.my.id/mcp`).
 
 ## Connect
+
+Set `NUXT_MCP_TOKEN` in your environment (`.env` locally, or Cloudflare Workers secrets in production) and pass it as a Bearer token.
 
 ```json
 {
   "mcpServers": {
     "portfolio": {
-      "url": "http://localhost:3000/mcp"
+      "url": "https://olddface.my.id/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_NUXT_MCP_TOKEN"
+      }
     }
   }
 }
 ```
 
-Protocol: JSON-RPC `2025-03-26` over `POST http://localhost:3000/mcp`.
+Protocol: JSON-RPC `2025-03-26` over `POST /mcp` (use `http://localhost:3000/mcp` when running `npm run dev`).
 
 On connect, read the resource `portfolio://guide` (this file), then call `list_projects` before writing.
 
@@ -64,4 +69,4 @@ Example:
 }
 ```
 
-The result includes `"created": true` or `false`, the saved project, and `url`. The public page is `http://localhost:3000/projects/<slug>`.
+The result includes `"created": true` or `false`, the saved project, and `url`. The public page is `/projects/<slug>`.

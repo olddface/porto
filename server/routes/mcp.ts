@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { MCP_GUIDE } from '../utils/mcpGuide'
 import { callMcpTool, mcpTools } from '../utils/portfolioMcp'
-import { isLocalMcpRequest } from '../utils/mcpLocal'
+import { requireMcpAuth } from '../utils/mcpAuth'
 
 const GUIDE_URI = 'portfolio://guide'
 
@@ -67,7 +66,7 @@ async function handleMessage(message: JsonRpcRequest) {
           {
             uri: GUIDE_URI,
             mimeType: 'text/markdown',
-            text: readFileSync(resolve(process.cwd(), 'MCP.md'), 'utf8'),
+            text: MCP_GUIDE,
           },
         ],
       })
@@ -101,9 +100,7 @@ async function handleMessage(message: JsonRpcRequest) {
 }
 
 export default defineEventHandler(async (event) => {
-  if (!isLocalMcpRequest(event)) {
-    throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  }
+  requireMcpAuth(event)
 
   const method = getMethod(event)
   if (method === 'GET' || method === 'DELETE') {

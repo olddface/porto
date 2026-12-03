@@ -22,6 +22,8 @@ const year = new Date().getFullYear()
 
 <style scoped>
 .footer {
+  position: relative;
+  z-index: 1;
   border-top: 1px solid var(--border);
   padding-block: 1.5rem;
 }

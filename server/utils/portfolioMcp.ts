@@ -60,7 +60,7 @@ async function createAdminClient(): Promise<SupabaseClient> {
   }
   if (!config.mcpEmail || !config.mcpPassword) {
     throw new Error(
-      'Set NUXT_MCP_EMAIL and NUXT_MCP_PASSWORD in .env (gitignored) to the admin login, or set NUXT_SUPABASE_SERVICE_ROLE_KEY.',
+      'Set NUXT_SUPABASE_SERVICE_ROLE_KEY (recommended), or set NUXT_MCP_EMAIL and NUXT_MCP_PASSWORD.',
     )
   }
 
@@ -95,7 +95,7 @@ async function profileId(supabase: SupabaseClient): Promise<string> {
 export const mcpTools = [
   {
     name: 'list_projects',
-    description: 'List portfolio projects already stored in this local site.',
+    description: 'List portfolio projects already stored in this portfolio.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
