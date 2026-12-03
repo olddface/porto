@@ -206,8 +206,8 @@ export class AsciiKoiEngine {
 
   resize(cssWidth: number, cssHeight: number, fontSize: number, cellWidth: number, cellHeight: number): void {
     this.fontSize = fontSize
-    this.cellWidth = Math.max(4, cellWidth)
-    this.cellHeight = Math.max(8, cellHeight)
+    this.cellWidth = Math.max(2.5, cellWidth)
+    this.cellHeight = Math.max(4, cellHeight)
     this.charAspect = this.cellHeight / this.cellWidth
 
     this.cols = Math.max(16, Math.floor(cssWidth / this.cellWidth))
@@ -247,7 +247,7 @@ export class AsciiKoiEngine {
   private createKoi(index: number, variety: KoiVariety): KoiEntity {
     const isSurface = index % 2 === 0
     const z = isSurface ? randRange(8, 28) : randRange(65, 132)
-    const scaleFactor = clamp(Math.min(this.worldW, this.worldH) / 680, 0.78, 1.25)
+    const scaleFactor = clamp(Math.min(this.worldW, this.worldH) / 680, 0.55, 1.25)
     const length = randRange(130, 182) * scaleFactor
     const yaw = randRange(-Math.PI, Math.PI)
     const baseSpeed = randRange(24, 42)
