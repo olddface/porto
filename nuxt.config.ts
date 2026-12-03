@@ -11,6 +11,9 @@ export default defineNuxtConfig({
     preset: 'cloudflare_module',
   },
   runtimeConfig: {
+    mcpEmail: '',
+    mcpPassword: '',
+    supabaseServiceRoleKey: '',
     public: {
       siteUrl: process.env.NUXT_PUBLIC_SITE_URL || 'https://olddface.my.id',
       supabaseUrl: '',
