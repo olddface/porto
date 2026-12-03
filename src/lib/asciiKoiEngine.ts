@@ -505,7 +505,7 @@ export class AsciiKoiEngine {
       f.roll += (targetRoll - f.roll) * clamp(safeDt * 3.5, 0, 1)
 
       // Speed pulses slightly with tail beat (boosted when stalking/carrying cursor)
-      const speedMult = isHunter ? 2.85 : isThief ? 1.25 : 1
+      const speedMult = isHunter ? 2.85 : isThief ? 5.25 : 1
       f.speed = f.baseSpeed * speedMult * (0.9 + 0.16 * Math.sin(f.phase * 2))
       const cosY = Math.cos(f.yaw)
       const sinY = Math.sin(f.yaw)
