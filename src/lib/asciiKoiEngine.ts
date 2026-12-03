@@ -248,7 +248,7 @@ export class AsciiKoiEngine {
     const isSurface = index % 2 === 0
     const z = isSurface ? randRange(8, 28) : randRange(65, 132)
     const scaleFactor = clamp(Math.min(this.worldW, this.worldH) / 680, 0.78, 1.25)
-    const length = randRange(118, 178) * scaleFactor
+    const length = randRange(130, 182) * scaleFactor
     const yaw = randRange(-Math.PI, Math.PI)
     const baseSpeed = randRange(24, 42)
     return {
@@ -792,8 +792,8 @@ export class AsciiKoiEngine {
       this.plotPoint(wx, wy, wz, wnx, wny, wnz, r, g, b, isFin, s, lat, overrideChar)
     }
 
-    const sSteps = 84
-    const aSteps = 27
+    const sSteps = 90
+    const aSteps = 28
 
     for (let si = 0; si <= sSteps; si++) {
       const s = si / sSteps

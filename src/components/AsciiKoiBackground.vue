@@ -23,6 +23,7 @@ function setFakeCursorActive(active: boolean) {
   if (active === cursorActive) return
   cursorActive = active
   document.documentElement.classList.toggle('koi-fake-cursor', active)
+  document.body.style.cursor = active ? 'none' : ''
   const el = cursorRef.value
   if (el) {
     el.style.opacity = active ? '1' : '0'
@@ -192,7 +193,7 @@ onUnmounted(() => {
     <svg width="18" height="22" viewBox="0 0 18 22" fill="none">
       <path
         d="M2 2L15.5 11.2L9.2 12.6L12.6 19.2L10.1 20.4L6.7 13.8L2 17.4V2Z"
-        fill="#e8f5ec"
+        fill="#7cffb2"
         stroke="#0b0d0c"
         stroke-width="1.6"
         stroke-linejoin="round"
