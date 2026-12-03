@@ -31,11 +31,11 @@ function computeLayout() {
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-  const fontSize = cssWidth < 640 ? 11 : 10
+  const fontSize = cssWidth < 640 ? 9 : 8
   ctx.font = `${fontSize}px 'IBM Plex Mono', 'Courier New', monospace`
   const measuredW = ctx.measureText('M').width
-  const cellWidth = Math.max(5, measuredW || fontSize * 0.6)
-  const cellHeight = Math.round(fontSize * 1.24)
+  const cellWidth = Math.max(4, measuredW || fontSize * 0.6)
+  const cellHeight = Math.round(fontSize * 1.22)
 
   if (!engine) {
     engine = new AsciiKoiEngine(cssWidth, cssHeight, fontSize, cellWidth, cellHeight)

@@ -55,7 +55,7 @@ const CAM_Z = 340
 const MAX_RIPPLES = 210
 
 const DENSITY_RAMP = '\'`^",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$'
-const FIN_CHARS = '\'`^",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$'
+const FIN_CHARS = '.,-~:\\\///'
 
 const LIGHT_LEN = Math.hypot(0.35, 0.45, 0.85)
 const LIGHT_X = 0.35 / LIGHT_LEN
@@ -161,12 +161,12 @@ function createSpots(variety: KoiVariety): KoiSpot[] {
 export class AsciiKoiEngine {
   cols = 1
   rows = 1
-  cellWidth = 40
-  cellHeight = 70
+  cellWidth = 21
+  cellHeight = 17
   charAspect = 2
   worldW = 800
   worldH = 600
-  fontSize = 10
+  fontSize = 12
 
   private zBuf = new Float32Array(1)
   private charBuf = new Uint8Array(1)
@@ -229,8 +229,8 @@ export class AsciiKoiEngine {
   private createKoi(index: number, variety: KoiVariety): KoiEntity {
     const isSurface = index % 2 === 0
     const z = isSurface ? randRange(8, 28) : randRange(65, 132)
-    const scaleFactor = clamp(Math.min(this.worldW, this.worldH) / 720, 0.72, 1.15)
-    const length = randRange(86, 134) * scaleFactor
+    const scaleFactor = clamp(Math.min(this.worldW, this.worldH) / 680, 0.78, 1.25)
+    const length = randRange(118, 178) * scaleFactor
     const yaw = randRange(-Math.PI, Math.PI)
     const baseSpeed = randRange(24, 42)
     return {
@@ -643,8 +643,8 @@ export class AsciiKoiEngine {
       this.plotPoint(wx, wy, wz, wnx, wny, wnz, r, g, b, isFin, s, lat, overrideChar)
     }
 
-    const sSteps = 56
-    const aSteps = 17
+    const sSteps = 68
+    const aSteps = 21
 
     for (let si = 0; si <= sSteps; si++) {
       const s = si / sSteps
