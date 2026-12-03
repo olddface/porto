@@ -54,7 +54,7 @@ const Z_BOTTOM = 300
 const CAM_Z = 340
 const MAX_RIPPLES = 210
 
-const DENSITY_RAMP = '.:-~=+*oO0X#%MW8@'
+const DENSITY_RAMP =  ' .·∙:-/=+*x#%▒▇█'
 const FIN_CHARS = ',-~:\\\///'
 
 const LIGHT_LEN = Math.hypot(0.35, 0.45, 0.85)
