@@ -32,6 +32,11 @@ html {
   scroll-padding-top: calc(var(--nav-h) + 1rem);
 }
 
+html.koi-fake-cursor,
+html.koi-fake-cursor * {
+  cursor: none !important;
+}
+
 body {
   font-family: var(--font);
   font-size: 0.875rem;

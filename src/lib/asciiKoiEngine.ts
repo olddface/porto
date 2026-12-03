@@ -54,13 +54,14 @@ const Z_BOTTOM = 300
 const CAM_Z = 340
 const MAX_RIPPLES = 210
 
-const DENSITY_RAMP = '\'`^",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$'
-const FIN_CHARS = '.,-~:\\\///'
+const DENSITY_RAMP = '.:-~=+*oO0X#%MW8@'
+const FIN_CHARS = ',-~:\\\///'
 
 const LIGHT_LEN = Math.hypot(0.35, 0.45, 0.85)
 const LIGHT_X = 0.35 / LIGHT_LEN
 const LIGHT_Y = 0.45 / LIGHT_LEN
 const LIGHT_Z = 0.85 / LIGHT_LEN
+
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v
@@ -169,7 +170,7 @@ export class AsciiKoiEngine {
   fontSize = 12
 
   private zBuf = new Float32Array(1)
-  private charBuf = new Uint8Array(1)
+  private charBuf = new Uint16Array(1)
   private rBuf = new Uint8Array(1)
   private gBuf = new Uint8Array(1)
   private bBuf = new Uint8Array(1)
@@ -181,6 +182,23 @@ export class AsciiKoiEngine {
   private motes: WaterMote[] = []
   private time = 0
   private initialized = false
+
+  private pointerX = 0
+  private pointerY = 0
+  private hasPointer = false
+  private cursorEvent: {
+    mode: 'idle' | 'stalking' | 'carrying'
+    timer: number
+    fishIndex: number
+    grabX: number
+    grabY: number
+  } = {
+    mode: 'idle',
+    timer: randRange(1, 5),
+    fishIndex: -1,
+    grabX: 0,
+    grabY: 0,
+  }
 
   constructor(cssWidth: number, cssHeight: number, fontSize: number, cellWidth: number, cellHeight: number) {
     this.resize(cssWidth, cssHeight, fontSize, cellWidth, cellHeight)
@@ -200,7 +218,7 @@ export class AsciiKoiEngine {
     const total = this.cols * this.rows
     if (this.zBuf.length !== total) {
       this.zBuf = new Float32Array(total)
-      this.charBuf = new Uint8Array(total)
+      this.charBuf = new Uint16Array(total)
       this.rBuf = new Uint8Array(total)
       this.gBuf = new Uint8Array(total)
       this.bBuf = new Uint8Array(total)
@@ -287,6 +305,72 @@ export class AsciiKoiEngine {
     this.emitRipple(x, y, 52, 0.78, 2.2)
   }
 
+  setPointer(normX: number, normY: number): void {
+    const x = clamp(normX, 0, 1) * this.worldW
+    const y = clamp(normY, 0, 1) * this.worldH
+    this.pointerX = x
+    this.pointerY = y
+    this.hasPointer = true
+
+    // If user shakes/moves cursor far away while a fish is carrying it, release it
+    if (this.cursorEvent.mode === 'carrying') {
+      const dist = Math.hypot(x - this.cursorEvent.grabX, y - this.cursorEvent.grabY)
+      if (dist > 140) {
+        this.releaseCursor()
+      }
+    }
+  }
+
+  clearPointer(): void {
+    this.hasPointer = false
+    if (this.cursorEvent.mode === 'stalking') {
+      this.cursorEvent.mode = 'idle'
+      this.cursorEvent.fishIndex = -1
+      this.cursorEvent.timer = randRange(7, 30)
+    } else if (this.cursorEvent.mode === 'carrying') {
+      this.releaseCursor()
+    }
+  }
+
+  releaseCursor(): void {
+    if (this.cursorEvent.mode === 'carrying') {
+      const f = this.koi[this.cursorEvent.fishIndex]
+      if (f) {
+        const mouthX = f.x + Math.cos(f.yaw) * (f.length * 0.35)
+        const mouthY = f.y + Math.sin(f.yaw) * (f.length * 0.35)
+        this.emitRipple(mouthX, mouthY, 58, 0.9, 2.0)
+      }
+    }
+    this.cursorEvent.mode = 'idle'
+    this.cursorEvent.fishIndex = -1
+    this.cursorEvent.timer = randRange(7, 30)
+  }
+
+  isCarryingCursor(): boolean {
+    return this.cursorEvent.mode === 'carrying'
+  }
+
+  getStolenCursorPos(): { x: number; y: number } | null {
+    if (this.cursorEvent.mode !== 'carrying') return null
+    const thief = this.koi[this.cursorEvent.fishIndex]
+    if (!thief) return null
+    const headSway = -thief.length * 0.022 * Math.sin(thief.phase)
+    const cosY = Math.cos(thief.yaw)
+    const sinY = Math.sin(thief.yaw)
+    const localX = thief.length * 0.37
+    const localY = headSway
+    const mouthX = thief.x + localX * cosY - localY * sinY
+    const mouthY = thief.y + localX * sinY + localY * cosY
+    const wz = Math.max(1, thief.z - 4)
+    const denom = CAM_Z + wz
+    if (denom <= 1) return null
+    const scale = CAM_Z / denom
+    return {
+      x: this.worldW * 0.5 + (mouthX - this.worldW * 0.5) * scale,
+      y: this.worldH * 0.5 + (mouthY - this.worldH * 0.5) * scale,
+    }
+  }
+
   private emitRipple(x: number, y: number, speed: number, strength: number, maxAge: number): void {
     if (this.ripples.length >= MAX_RIPPLES) {
       this.ripples.shift()
@@ -298,6 +382,63 @@ export class AsciiKoiEngine {
     const safeDt = clamp(dt, 0.001, 0.05)
     this.time += safeDt
 
+    // Update random cursor-stealing event (every 7-30s when pointer is present)
+    if (this.cursorEvent.mode === 'idle') {
+      if (this.hasPointer && this.koi.length > 0) {
+        this.cursorEvent.timer -= safeDt
+        if (this.cursorEvent.timer <= 0) {
+          let bestIdx = 0
+          let bestDist = Infinity
+          for (let i = 0; i < this.koi.length; i++) {
+            const fish = this.koi[i]
+            if (!fish) continue
+            const d = Math.hypot(fish.x - this.pointerX, fish.y - this.pointerY)
+            if (d < bestDist) {
+              bestDist = d
+              bestIdx = i
+            }
+          }
+          this.cursorEvent.mode = 'stalking'
+          this.cursorEvent.fishIndex = bestIdx
+          this.cursorEvent.timer = 6.5
+        }
+      }
+    } else if (this.cursorEvent.mode === 'stalking') {
+      this.cursorEvent.timer -= safeDt
+      const hunter = this.koi[this.cursorEvent.fishIndex]
+      if (!hunter || !this.hasPointer || this.cursorEvent.timer <= 0) {
+        this.cursorEvent.mode = 'idle'
+        this.cursorEvent.fishIndex = -1
+        this.cursorEvent.timer = randRange(7, 30)
+      } else {
+        hunter.targetX = this.pointerX
+        hunter.targetY = this.pointerY
+        hunter.targetZ = 10
+        hunter.turnTimer = 0.5
+        const mouthX = hunter.x + Math.cos(hunter.yaw) * (hunter.length * 0.35)
+        const mouthY = hunter.y + Math.sin(hunter.yaw) * (hunter.length * 0.35)
+        if (Math.hypot(mouthX - this.pointerX, mouthY - this.pointerY) < 26 && hunter.z < 34) {
+          this.cursorEvent.mode = 'carrying'
+          this.cursorEvent.timer = randRange(3.5, 5.5)
+          this.cursorEvent.grabX = this.pointerX
+          this.cursorEvent.grabY = this.pointerY
+          this.emitRipple(mouthX, mouthY, 64, 1.0, 2.2)
+          this.emitRipple(mouthX, mouthY, 40, 0.75, 1.8)
+          // Pick a new swim-away target for the thief koi
+          hunter.targetX = randRange(this.worldW * 0.1, this.worldW * 0.9)
+          hunter.targetY = randRange(this.worldH * 0.1, this.worldH * 0.9)
+          hunter.targetZ = 14
+          hunter.turnTimer = randRange(2.5, 4.5)
+        }
+      }
+    } else if (this.cursorEvent.mode === 'carrying') {
+      this.cursorEvent.timer -= safeDt
+      const thief = this.koi[this.cursorEvent.fishIndex]
+      if (!thief || this.cursorEvent.timer <= 0) {
+        this.releaseCursor()
+      }
+    }
+
     const marginX = this.worldW * 0.14
     const marginY = this.worldH * 0.14
 
@@ -306,14 +447,17 @@ export class AsciiKoiEngine {
       if (!f) continue
       f.turnTimer -= safeDt
 
+      const isHunter = this.cursorEvent.mode === 'stalking' && this.cursorEvent.fishIndex === i
+      const isThief = this.cursorEvent.mode === 'carrying' && this.cursorEvent.fishIndex === i
+
       const dxT = f.targetX - f.x
       const dyT = f.targetY - f.y
       const distT = Math.hypot(dxT, dyT)
 
-      if (f.turnTimer <= 0 || distT < 45) {
+      if (!isHunter && (f.turnTimer <= 0 || distT < 45)) {
         f.targetX = randRange(-marginX * 0.35, this.worldW + marginX * 0.35)
         f.targetY = randRange(-marginY * 0.35, this.worldH + marginY * 0.35)
-        const goSurface = Math.random() < 0.56
+        const goSurface = isThief || Math.random() < 0.56
         f.targetZ = goSurface ? randRange(6, 26) : randRange(58, 134)
         f.turnTimer = randRange(3.2, 7.5)
       }
@@ -338,15 +482,19 @@ export class AsciiKoiEngine {
         }
       }
 
-      const desiredHeading = Math.atan2(dyT + sepY * 65, dxT + sepX * 65)
+      const desiredHeading = isHunter
+        ? Math.atan2(dyT, dxT)
+        : Math.atan2(dyT + sepY * 65, dxT + sepX * 65)
       const angleDiff = wrapAngle(desiredHeading - f.yaw)
-      const desiredAngVel = clamp(angleDiff * 1.35, -1.25, 1.25)
-      f.angularVel += (desiredAngVel - f.angularVel) * clamp(safeDt * 2.8, 0, 1)
+      const desiredAngVel = isHunter
+        ? clamp(angleDiff * 3.8, -3.6, 3.6)
+        : clamp(angleDiff * 1.35, -1.25, 1.25)
+      f.angularVel += (desiredAngVel - f.angularVel) * clamp(safeDt * (isHunter ? 7.5 : 2.8), 0, 1)
       f.yaw = wrapAngle(f.yaw + f.angularVel * safeDt)
 
       // Smoothly update depth z and derive pitch & turn roll
       const prevZ = f.z
-      const zSpring = (f.targetZ - f.z) * 0.42
+      const zSpring = (f.targetZ - f.z) * (isHunter ? 2.4 : 0.42)
       const zDrift = Math.sin(this.time * 0.7 + i * 1.9) * 3.5
       f.z = clamp(f.z + (zSpring + zDrift) * safeDt, 5, Z_BOTTOM - 18)
       const dz = (f.z - prevZ) / safeDt
@@ -356,8 +504,9 @@ export class AsciiKoiEngine {
       const targetRoll = clamp(-f.angularVel * 0.28, -0.32, 0.32)
       f.roll += (targetRoll - f.roll) * clamp(safeDt * 3.5, 0, 1)
 
-      // Speed pulses slightly with tail beat
-      f.speed = f.baseSpeed * (0.9 + 0.16 * Math.sin(f.phase * 2))
+      // Speed pulses slightly with tail beat (boosted when stalking/carrying cursor)
+      const speedMult = isHunter ? 2.85 : isThief ? 1.25 : 1
+      f.speed = f.baseSpeed * speedMult * (0.9 + 0.16 * Math.sin(f.phase * 2))
       const cosY = Math.cos(f.yaw)
       const sinY = Math.sin(f.yaw)
       f.x += cosY * f.speed * safeDt
@@ -643,8 +792,8 @@ export class AsciiKoiEngine {
       this.plotPoint(wx, wy, wz, wnx, wny, wnz, r, g, b, isFin, s, lat, overrideChar)
     }
 
-    const sSteps = 68
-    const aSteps = 21
+    const sSteps = 84
+    const aSteps = 27
 
     for (let si = 0; si <= sSteps; si++) {
       const s = si / sSteps
@@ -711,7 +860,7 @@ export class AsciiKoiEngine {
         const [dr, dg, db] = this.sampleKoiColor(f, s, 0, true)
         for (let layer = 1; layer <= 2; layer++) {
           const crestZ = -bh - (1.8 + layer * 1.4) * Math.sin(dT * Math.PI)
-          const crestChar = layer === 2 ? 46 : 124 // '.' or '|'
+          const crestChar = layer === 2 ? 124 : 125 // '.' or '|'
           transformAndPlot(
             spineX,
             sway + dorsalSway * (layer * 0.65),

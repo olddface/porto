@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import { AsciiKoiEngine } from '@/lib/asciiKoiEngine'
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
+const cursorRef = ref<HTMLDivElement | null>(null)
 
 let rafId = 0
 let resizeRafId = 0
@@ -14,6 +15,25 @@ let lastTime = 0
 let lastPointerTime = 0
 let isPaused = false
 let reducedMotion = false
+let useFakeCursor = false
+let cursorActive = false
+
+function setFakeCursorActive(active: boolean) {
+  if (!useFakeCursor) active = false
+  if (active === cursorActive) return
+  cursorActive = active
+  document.documentElement.classList.toggle('koi-fake-cursor', active)
+  const el = cursorRef.value
+  if (el) {
+    el.style.opacity = active ? '1' : '0'
+  }
+}
+
+function positionStolenCursor(x: number, y: number) {
+  const el = cursorRef.value
+  if (!el || !cursorActive) return
+  el.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(-14deg) scale(1.08)`
+}
 
 function computeLayout() {
   const canvas = canvasRef.value
@@ -56,6 +76,14 @@ function tick(now: number) {
   engine.step(dt)
   engine.render(ctx, cssWidth, cssHeight)
 
+  const stolen = engine.getStolenCursorPos()
+  if (stolen) {
+    setFakeCursorActive(true)
+    positionStolenCursor(stolen.x, stolen.y)
+  } else {
+    setFakeCursorActive(false)
+  }
+
   rafId = window.requestAnimationFrame(tick)
 }
 
@@ -74,15 +102,40 @@ function handleResize() {
 
 function handlePointerMove(e: PointerEvent) {
   if (reducedMotion || !engine || cssWidth <= 0 || cssHeight <= 0) return
+
+  const nx = e.clientX / cssWidth
+  const ny = e.clientY / cssHeight
+  engine.setPointer(nx, ny)
+
+  if (!engine.isCarryingCursor()) {
+    setFakeCursorActive(false)
+  }
+
   const now = performance.now()
   if (now - lastPointerTime < 180) return
   lastPointerTime = now
-  engine.addPointerRipple(e.clientX / cssWidth, e.clientY / cssHeight)
+  engine.addPointerRipple(nx, ny)
+}
+
+function handlePointerDown() {
+  if (!engine) return
+  if (engine.isCarryingCursor()) {
+    engine.releaseCursor()
+    setFakeCursorActive(false)
+  }
+}
+
+function handlePointerLeave() {
+  setFakeCursorActive(false)
+  if (engine) {
+    engine.clearPointer()
+  }
 }
 
 function handleVisibilityChange() {
   if (document.hidden) {
     isPaused = true
+    setFakeCursorActive(false)
     if (rafId) {
       window.cancelAnimationFrame(rafId)
       rafId = 0
@@ -98,6 +151,7 @@ function handleVisibilityChange() {
 
 onMounted(() => {
   reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  useFakeCursor = !reducedMotion && window.matchMedia('(pointer: fine)').matches
   computeLayout()
 
   if (engine && ctx) {
@@ -107,6 +161,9 @@ onMounted(() => {
 
   window.addEventListener('resize', handleResize, { passive: true })
   window.addEventListener('pointermove', handlePointerMove, { passive: true })
+  window.addEventListener('pointerdown', handlePointerDown, { passive: true })
+  document.addEventListener('mouseleave', handlePointerLeave)
+  window.addEventListener('blur', handlePointerLeave)
   document.addEventListener('visibilitychange', handleVisibilityChange)
 
   if (!reducedMotion && !document.hidden) {
@@ -117,8 +174,12 @@ onMounted(() => {
 onUnmounted(() => {
   if (rafId) window.cancelAnimationFrame(rafId)
   if (resizeRafId) window.cancelAnimationFrame(resizeRafId)
+  setFakeCursorActive(false)
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('pointermove', handlePointerMove)
+  window.removeEventListener('pointerdown', handlePointerDown)
+  document.removeEventListener('mouseleave', handlePointerLeave)
+  window.removeEventListener('blur', handlePointerLeave)
   document.removeEventListener('visibilitychange', handleVisibilityChange)
   engine = null
   ctx = null
@@ -127,6 +188,17 @@ onUnmounted(() => {
 
 <template>
   <canvas ref="canvasRef" class="ascii-koi-bg" aria-hidden="true" />
+  <div ref="cursorRef" class="fake-cursor" aria-hidden="true">
+    <svg width="18" height="22" viewBox="0 0 18 22" fill="none">
+      <path
+        d="M2 2L15.5 11.2L9.2 12.6L12.6 19.2L10.1 20.4L6.7 13.8L2 17.4V2Z"
+        fill="#e8f5ec"
+        stroke="#0b0d0c"
+        stroke-width="1.6"
+        stroke-linejoin="round"
+      />
+    </svg>
+  </div>
 </template>
 
 <style scoped>
@@ -137,5 +209,20 @@ onUnmounted(() => {
   height: 100%;
   z-index: 0;
   pointer-events: none;
+}
+
+.fake-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  filter: drop-shadow(0 0 4px rgba(124, 255, 178, 0.35));
+}
+
+.fake-cursor--stolen svg path {
+  fill: #7cffb2;
 }
 </style>
